@@ -8,6 +8,7 @@ mod board;
 mod clock;
 mod cpu;
 mod disk;
+pub mod ec;
 pub mod disk_details;
 mod gpu;
 mod gpu_details;
@@ -38,6 +39,7 @@ use crate::gpu_process::GpuAdapters;
 use serde::{Deserialize, Serialize};
 
 pub use battery::{BatteryInfo, BatteryStats};
+pub use ec::{EcFanMode, EcPowerMode, EcSnapshot};
 pub use board::BoardIdentity;
 #[cfg(windows)]
 pub use board::board_identity;

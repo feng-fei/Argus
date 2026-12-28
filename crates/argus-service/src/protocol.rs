@@ -5,6 +5,7 @@
 use argus_core::actions::{
     ActionError, CoreChange, CoreLimits, IoPriority, MemoryPriority, Priority,
 };
+use argus_core::hardware::{EcFanMode, EcPowerMode, EcSnapshot};
 use argus_core::process::users;
 use argus_core::rules::RuleActions;
 use argus_core::services::{ServiceAction, StartType};
@@ -25,6 +26,11 @@ pub enum Operation {
     NetworkSnapshot,
     SensorSnapshot {},
     MemorySnapshot {},
+    EcSnapshot {},
+    EcSetPowerMode { mode: EcPowerMode },
+    EcSetFanMode { mode: EcFanMode },
+    EcSetFanOffset { percent: u8 },
+    EcSetKbBrightness { level: u8 },
     /// Frames of the AMD power table, only where its layout is not known.
     SmuTableSample {},
     DiskSnapshot {},
@@ -138,6 +144,7 @@ pub enum Reply {
     DiskDetails(Box<argus_core::hardware::disk_details::DiskDetails>),
     Sensors(Box<argus_core::hardware::CpuSensors>),
     Memory(Option<argus_core::hardware::MemorySensors>),
+    Ec(Box<EcSnapshot>),
     SmuTable(Box<argus_core::hardware::SmuTableSample>),
     Handles(argus_core::handles::HandleReport),
     Priority(Priority),
@@ -211,6 +218,80 @@ impl RpcOperation for SensorSnapshotOp {
     fn parse_reply(reply: Reply) -> crate::util::Result<Self::Output> {
         match reply {
             Reply::Sensors(frame) => Ok(frame),
+            _ => Err(crate::util::INCOMPATIBLE),
+        }
+    }
+}
+
+pub(crate) struct EcSnapshotOp;
+impl RpcOperation for EcSnapshotOp {
+    type Output = Box<EcSnapshot>;
+    fn into_operation(self) -> Operation {
+        Operation::EcSnapshot {}
+    }
+    fn parse_reply(reply: Reply) -> crate::util::Result<Self::Output> {
+        match reply {
+            Reply::Ec(snapshot) => Ok(snapshot),
+            _ => Err(crate::util::INCOMPATIBLE),
+        }
+    }
+}
+
+pub(crate) struct EcSetPowerModeOp(pub EcPowerMode);
+impl RpcOperation for EcSetPowerModeOp {
+    type Output = Result<(), ActionError>;
+    fn into_operation(self) -> Operation {
+        Operation::EcSetPowerMode { mode: self.0 }
+    }
+    fn parse_reply(reply: Reply) -> crate::util::Result<Self::Output> {
+        match reply {
+            Reply::Done => Ok(Ok(())),
+            Reply::Error(e) => Ok(Err(e)),
+            _ => Err(crate::util::INCOMPATIBLE),
+        }
+    }
+}
+
+pub(crate) struct EcSetFanModeOp(pub EcFanMode);
+impl RpcOperation for EcSetFanModeOp {
+    type Output = Result<(), ActionError>;
+    fn into_operation(self) -> Operation {
+        Operation::EcSetFanMode { mode: self.0 }
+    }
+    fn parse_reply(reply: Reply) -> crate::util::Result<Self::Output> {
+        match reply {
+            Reply::Done => Ok(Ok(())),
+            Reply::Error(e) => Ok(Err(e)),
+            _ => Err(crate::util::INCOMPATIBLE),
+        }
+    }
+}
+
+pub(crate) struct EcSetFanOffsetOp(pub u8);
+impl RpcOperation for EcSetFanOffsetOp {
+    type Output = Result<(), ActionError>;
+    fn into_operation(self) -> Operation {
+        Operation::EcSetFanOffset { percent: self.0 }
+    }
+    fn parse_reply(reply: Reply) -> crate::util::Result<Self::Output> {
+        match reply {
+            Reply::Done => Ok(Ok(())),
+            Reply::Error(e) => Ok(Err(e)),
+            _ => Err(crate::util::INCOMPATIBLE),
+        }
+    }
+}
+
+pub(crate) struct EcSetKbBrightnessOp(pub u8);
+impl RpcOperation for EcSetKbBrightnessOp {
+    type Output = Result<(), ActionError>;
+    fn into_operation(self) -> Operation {
+        Operation::EcSetKbBrightness { level: self.0 }
+    }
+    fn parse_reply(reply: Reply) -> crate::util::Result<Self::Output> {
+        match reply {
+            Reply::Done => Ok(Ok(())),
+            Reply::Error(e) => Ok(Err(e)),
             _ => Err(crate::util::INCOMPATIBLE),
         }
     }
@@ -376,10 +457,19 @@ impl Operation {
                     return Err(ActionError::Refused);
                 }
             }
+            Self::EcSetFanOffset { percent } => {
+                if *percent > 100 {
+                    return Err(ActionError::Refused);
+                }
+            }
+            Self::EcSetPowerMode { .. }
+            | Self::EcSetFanMode { .. }
+            | Self::EcSetKbBrightness { .. } => {}
             Self::Ping
             | Self::NetworkSnapshot
             | Self::SensorSnapshot {}
             | Self::MemorySnapshot {}
+            | Self::EcSnapshot {}
             | Self::SmuTableSample {}
             | Self::DiskSnapshot {}
             | Self::RestoreTaskManager => {}
@@ -837,6 +927,11 @@ mod fuzz {
             json!("ping"),
             json!({"op": "ping"}),
             json!({"op": "sensorSnapshot"}),
+            json!({"op": "ecSnapshot"}),
+            json!({"op": "ecSetPowerMode", "mode": "entertainment"}),
+            json!({"op": "ecSetFanMode", "mode": "auto"}),
+            json!({"op": "ecSetFanOffset", "percent": 20}),
+            json!({"op": "ecSetKbBrightness", "level": 2}),
             json!({"op": "processUsers", "keys": [[4,0],[100,1]]}),
             json!({"op": "diskDetails", "index": 1}),
             json!({"op": "findHandles", "paths": [r"C:\Data\a.txt", r"\\?\C:\Data"]}),
@@ -860,6 +955,7 @@ mod fuzz {
             Reply::DiskDetails(Default::default()),
             Reply::Sensors(Default::default()),
             Reply::Memory(Some(Default::default())),
+            Reply::Ec(Box::default()),
             Reply::Handles(Default::default()),
             Reply::ProtocolMismatch { protocol: 3 },
             Reply::Pong {
@@ -907,6 +1003,7 @@ mod fuzz {
                     let _ = NetworkSnapshotOp::parse_reply(read().unwrap());
                     let _ = SensorSnapshotOp::parse_reply(read().unwrap());
                     let _ = MemorySnapshotOp::parse_reply(read().unwrap());
+                    let _ = EcSnapshotOp::parse_reply(read().unwrap());
                     let _ = ApplyRuleOp::parse_reply(read().unwrap());
                 }
             });

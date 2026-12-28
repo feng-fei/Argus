@@ -9,6 +9,7 @@
   "copyright": "Copyright (C) 2025-2026 namazso; Copyright (C) 2026 Gen Li",
   "notes": "Unmodified signed sensor modules; complete corresponding source is included. The official installer is downloaded only by an explicit settings action. CPU telemetry uses fixed reads and SMU table-transfer requests; the IntelMSR write allow-list (power limits, temperature target, turbo and uncore ratio limits) is never called. The PCH temperature uses the read-only IntelPCHThermal module. Nuvoton tachometer access restores register selectors and the temporary monitoring I/O access latch; PWM, fan curves and tuning commands are never exposed.",
   "sha256": {
+    "LpcACPIEC.bin": "c38fd116e7aff4d1fdb0a494e296be0a6708e5a22fc72f14587442fb7f8f7906",
     "AMDFamily10.bin": "6443080b2968474ffbc38aa4356cc56f9664349fa4b917afdb33027d6bb50525",
     "AMDFamily17.bin": "dae74615761b78bdf064dfb3e136252ddcc6fc727d88f14738d0e5800d427a91",
     "IntelMSR.bin": "30a5a302283de1e080dfee99e686eca91d7e53e911095cb91a320fb961f1ce12",

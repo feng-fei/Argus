@@ -1,0 +1,30 @@
+name: Check EC service
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "crates/argus-core/src/hardware/**"
+      - "crates/argus-core/src/hardware/mod.rs"
+      - "crates/argus-service/src/**"
+      - "crates/argus-service/vendor/pawnio/**"
+      - "Cargo.toml"
+      - ".github/workflows/argus-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install Rust
+        shell: bash
+        run: |
+          toolchain="$(cat .rust-version)-x86_64-pc-windows-msvc"
+          rustup toolchain install "$toolchain" --profile minimal --no-self-update
+          rustup default "$toolchain"
+      - name: Check core and service
+        run: cargo check -p argus-core -p argus-service --tests

@@ -85,6 +85,19 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
         Operation::NetworkSnapshot => return Reply::Network(context.network.snapshot()),
         Operation::ProcessUsers { keys } => return crate::process_users::read(&keys),
         Operation::MemorySnapshot {} => return Reply::Memory(context.sensors.memory()),
+        Operation::EcSnapshot {} => return Reply::Ec(Box::new(crate::ec::snapshot())),
+        Operation::EcSetPowerMode { mode } => {
+            return crate::ec::set_power_mode(mode).map_or_else(Reply::Error, |_| Reply::Done)
+        }
+        Operation::EcSetFanMode { mode } => {
+            return crate::ec::set_fan_mode(mode).map_or_else(Reply::Error, |_| Reply::Done)
+        }
+        Operation::EcSetFanOffset { percent } => {
+            return crate::ec::set_fan_offset(percent).map_or_else(Reply::Error, |_| Reply::Done)
+        }
+        Operation::EcSetKbBrightness { level } => {
+            return crate::ec::set_kb_brightness(level).map_or_else(Reply::Error, |_| Reply::Done)
+        }
         Operation::SmuTableSample {} => {
             return Reply::SmuTable(Box::new(crate::sensors::sample_smu_table(
                 |at, tolerance| context.sensors.table_reference(at, tolerance),
