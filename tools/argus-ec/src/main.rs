@@ -260,7 +260,7 @@ impl Wmi {
                         .map_err(|e| format!("WMI {method} params: {e}"))?;
                     if let Some(value) = data {
                         params
-                            .Put(&BSTR::from("Data"), &VARIANT::from(value), 0)
+                            .Put(&BSTR::from("Data"), 0, &VARIANT::from(value), 0)
                             .map_err(|e| format!("WMI {method} set Data: {e}"))?;
                     }
                     Some(params)
