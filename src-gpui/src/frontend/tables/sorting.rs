@@ -233,7 +233,8 @@ impl Sort {
             | Page::Performance
             | Page::Components
             | Page::Settings
-            | Page::About => return None,
+            | Page::About
+            | Page::Ec => return None,
         };
         Some(Sort { key, descending })
     }
