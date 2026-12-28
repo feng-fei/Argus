@@ -19,8 +19,7 @@ use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Threading::{CreateMutexW, ReleaseMutex, WaitForSingleObject};
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::System::Wmi::{
-    IWbemClassObject, IWbemLocator, IWbemServices, WbemLocator, WBEM_FLAG_RETURN_IMMEDIATELY,
-    WBEM_GENERIC_FLAG_TYPE,
+    IWbemClassObject, IWbemLocator, IWbemServices, WbemLocator, WBEM_GENERIC_FLAG_TYPE,
 };
 
 const LOAD: u32 = (41394 << 16) | (0x821 << 2);
@@ -274,7 +273,7 @@ impl Wmi {
                 .ExecMethod(
                     &path,
                     &name,
-                    WBEM_FLAG_RETURN_IMMEDIATELY,
+                    WBEM_GENERIC_FLAG_TYPE(0),
                     None,
                     in_params.as_ref(),
                     Some(&mut out_params),
