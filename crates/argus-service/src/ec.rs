@@ -43,6 +43,23 @@ const INSTANCE_PATH: &str =
 
 static EC_LOCK: Mutex<()> = Mutex::new(());
 
+#[derive(Clone, Copy, Default)]
+struct LastApplied {
+    power_mode: Option<EcPowerMode>,
+    fan_mode: Option<EcFanMode>,
+    fan_offset_percent: Option<u8>,
+}
+
+static LAST: Mutex<LastApplied> = Mutex::new(LastApplied {
+    power_mode: None,
+    fan_mode: None,
+    fan_offset_percent: None,
+});
+
+fn last_applied() -> LastApplied {
+    *LAST.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 fn lock() -> std::sync::MutexGuard<'static, ()> {
     EC_LOCK.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -55,7 +72,7 @@ struct Ec {
 impl Drop for Ec {
     fn drop(&mut self) {
         unsafe {
-            ReleaseMutex(self.mutex);
+            let _ = ReleaseMutex(self.mutex);
             let _ = CloseHandle(self.mutex);
             let _ = CloseHandle(self.device);
         }
@@ -346,14 +363,14 @@ fn read_ec_snapshot(ec: &Ec) -> Result<EcSnapshot, ()> {
     let secondary_temp = ec.read_byte(0xFC).ok();
     let cpu_duty_raw = ec.read_byte(0xCE).ok();
     let gpu_duty_raw = ec.read_byte(0xCF).ok();
-    let cpu_tach = u16::from_be_bytes([
-        ec.read_byte(0xD0)?,
-        ec.read_byte(0xD1)?,
-    ]);
-    let gpu_tach = u16::from_be_bytes([
-        ec.read_byte(0xD2)?,
-        ec.read_byte(0xD3)?,
-    ]);
+    let cpu_tach = match (ec.read_byte(0xD0), ec.read_byte(0xD1)) {
+        (Ok(hi), Ok(lo)) => Some(u16::from_be_bytes([hi, lo])),
+        _ => None,
+    };
+    let gpu_tach = match (ec.read_byte(0xD2), ec.read_byte(0xD3)) {
+        (Ok(hi), Ok(lo)) => Some(u16::from_be_bytes([hi, lo])),
+        _ => None,
+    };
     let fan_mode_byte = ec.read_byte(0xE0).ok();
     let battery_model = ec.read_ascii(0x52, 8);
     let battery_chemistry = ec.read_ascii(0x5E, 8);
@@ -363,14 +380,17 @@ fn read_ec_snapshot(ec: &Ec) -> Result<EcSnapshot, ()> {
         available: true,
         cpu_temp_c: cpu_temp,
         secondary_temp_c: secondary_temp,
-        cpu_fan_rpm: rpm(cpu_tach),
-        gpu_fan_rpm: rpm(gpu_tach),
+        cpu_fan_rpm: cpu_tach.and_then(rpm),
+        gpu_fan_rpm: gpu_tach.and_then(rpm),
         cpu_fan_duty: duty(cpu_duty_raw),
         gpu_fan_duty: duty(gpu_duty_raw),
         fan_mode_byte,
         battery_model,
         battery_chemistry,
         kb_brightness: None,
+        power_mode: None,
+        fan_mode: None,
+        fan_offset_percent: None,
     })
 }
 
@@ -389,6 +409,10 @@ pub fn snapshot() -> EcSnapshot {
                 snapshot.kb_brightness = Some(level);
             }
         }
+        let last = last_applied();
+        snapshot.power_mode = last.power_mode;
+        snapshot.fan_mode = last.fan_mode;
+        snapshot.fan_offset_percent = last.fan_offset_percent;
     }
     snapshot
 }
@@ -397,14 +421,18 @@ pub fn set_power_mode(mode: EcPowerMode) -> Result<(), ActionError> {
     let _guard = lock();
     let wmi = Wmi::open().map_err(|_| ActionError::Failed)?;
     wmi.system_control(25, mode.code() as u32)
-        .map_err(|_| ActionError::Failed)
+        .map_err(|_| ActionError::Failed)?;
+    LAST.lock().unwrap_or_else(PoisonError::into_inner).power_mode = Some(mode);
+    Ok(())
 }
 
 pub fn set_fan_mode(mode: EcFanMode) -> Result<(), ActionError> {
     let _guard = lock();
     let wmi = Wmi::open().map_err(|_| ActionError::Failed)?;
     wmi.system_control(1, mode.code() as u32)
-        .map_err(|_| ActionError::Failed)
+        .map_err(|_| ActionError::Failed)?;
+    LAST.lock().unwrap_or_else(PoisonError::into_inner).fan_mode = Some(mode);
+    Ok(())
 }
 
 pub fn set_fan_offset(percent: u8) -> Result<(), ActionError> {
@@ -414,7 +442,9 @@ pub fn set_fan_offset(percent: u8) -> Result<(), ActionError> {
     let _guard = lock();
     let wmi = Wmi::open().map_err(|_| ActionError::Failed)?;
     let raw = ((percent as f64) * 255.0 / 100.0).round() as u32;
-    wmi.system_control(14, raw).map_err(|_| ActionError::Failed)
+    wmi.system_control(14, raw).map_err(|_| ActionError::Failed)?;
+    LAST.lock().unwrap_or_else(PoisonError::into_inner).fan_offset_percent = Some(percent);
+    Ok(())
 }
 
 pub fn set_kb_brightness(level: u8) -> Result<(), ActionError> {

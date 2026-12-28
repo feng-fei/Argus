@@ -56,4 +56,10 @@ pub struct EcSnapshot {
     pub battery_model: Option<String>,
     pub battery_chemistry: Option<String>,
     pub kb_brightness: Option<u32>,
+    #[serde(default)]
+    pub power_mode: Option<EcPowerMode>,
+    #[serde(default)]
+    pub fan_mode: Option<EcFanMode>,
+    #[serde(default)]
+    pub fan_offset_percent: Option<u8>,
 }

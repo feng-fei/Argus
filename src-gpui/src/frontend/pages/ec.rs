@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 enum EcAction {
     Power(EcPowerMode),
     Fan(EcFanMode),
+    FanOffset(u8),
     Kb(u8),
 }
 
@@ -99,6 +100,7 @@ impl Desktop {
             let ok = smol::unblock(move || match action {
                 EcAction::Power(mode) => argus_service::ec_set_power_mode(mode).is_ok(),
                 EcAction::Fan(mode) => argus_service::ec_set_fan_mode(mode).is_ok(),
+                EcAction::FanOffset(percent) => argus_service::ec_set_fan_offset(percent).is_ok(),
                 EcAction::Kb(level) => argus_service::ec_set_kb_brightness(level).is_ok(),
             })
             .await;
@@ -192,6 +194,38 @@ impl Desktop {
                     theme::label("shell.ec.kbBrightness"),
                     value(snapshot.kb_brightness, "")
                 ));
+            if let Some(mode) = snapshot.power_mode {
+                let key = match mode {
+                    EcPowerMode::Quiet => "shell.ec.mode.quiet",
+                    EcPowerMode::PowerSaving => "shell.ec.mode.powersaving",
+                    EcPowerMode::Performance => "shell.ec.mode.performance",
+                    EcPowerMode::Entertainment => "shell.ec.mode.entertainment",
+                };
+                col = col.child(format!(
+                    "{} {}",
+                    theme::label("shell.ec.power"),
+                    theme::label(key)
+                ));
+            }
+            if let Some(mode) = snapshot.fan_mode {
+                let key = match mode {
+                    EcFanMode::Auto => "shell.ec.fan.auto",
+                    EcFanMode::Max => "shell.ec.fan.max",
+                    EcFanMode::Silent => "shell.ec.fan.silent",
+                    EcFanMode::MaxQ => "shell.ec.fan.maxq",
+                };
+                col = col.child(format!(
+                    "{} {}",
+                    theme::label("shell.ec.fans"),
+                    theme::label(key)
+                ));
+            }
+            if let Some(percent) = snapshot.fan_offset_percent {
+                col = col.child(format!(
+                    "{} {percent}%",
+                    theme::label("shell.ec.fanOffset")
+                ));
+            }
             col.into_any_element()
         } else {
             card(theme::label("shell.ec.status"), cx)
@@ -207,21 +241,38 @@ impl Desktop {
             .flex()
             .flex_wrap()
             .gap(px(8.))
-            .child(self.btn("ec-power-quiet", theme::label("shell.ec.mode.quiet"), None, Tone::Plain).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Power(EcPowerMode::Quiet), window, cx))))
-            .child(self.btn("ec-power-powersaving", theme::label("shell.ec.mode.powersaving"), None, Tone::Plain).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Power(EcPowerMode::PowerSaving), window, cx))))
-            .child(self.btn("ec-power-entertainment", theme::label("shell.ec.mode.entertainment"), None, Tone::Accent).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Power(EcPowerMode::Entertainment), window, cx))))
-            .child(self.btn("ec-power-performance", theme::label("shell.ec.mode.performance"), None, Tone::Plain).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Power(EcPowerMode::Performance), window, cx))));
+            .child(self.btn("ec-power-quiet", theme::label("shell.ec.mode.quiet"), None, if snapshot.power_mode == Some(EcPowerMode::Quiet) { Tone::Accent } else { Tone::Plain }).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Power(EcPowerMode::Quiet), window, cx))))
+            .child(self.btn("ec-power-powersaving", theme::label("shell.ec.mode.powersaving"), None, if snapshot.power_mode == Some(EcPowerMode::PowerSaving) { Tone::Accent } else { Tone::Plain }).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Power(EcPowerMode::PowerSaving), window, cx))))
+            .child(self.btn("ec-power-entertainment", theme::label("shell.ec.mode.entertainment"), None, if snapshot.power_mode == Some(EcPowerMode::Entertainment) { Tone::Accent } else { Tone::Plain }).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Power(EcPowerMode::Entertainment), window, cx))))
+            .child(self.btn("ec-power-performance", theme::label("shell.ec.mode.performance"), None, if snapshot.power_mode == Some(EcPowerMode::Performance) { Tone::Accent } else { Tone::Plain }).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Power(EcPowerMode::Performance), window, cx))));
         let power = card(theme::label("shell.ec.power"), cx).child(power_buttons);
 
         let fan_buttons = div()
             .flex()
             .flex_wrap()
             .gap(px(8.))
-            .child(self.btn("ec-fan-auto", theme::label("shell.ec.fan.auto"), None, Tone::Plain).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Fan(EcFanMode::Auto), window, cx))))
-            .child(self.btn("ec-fan-max", theme::label("shell.ec.fan.max"), None, Tone::Plain).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Fan(EcFanMode::Max), window, cx))))
-            .child(self.btn("ec-fan-silent", theme::label("shell.ec.fan.silent"), None, Tone::Plain).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Fan(EcFanMode::Silent), window, cx))))
-            .child(self.btn("ec-fan-maxq", theme::label("shell.ec.fan.maxq"), None, Tone::Plain).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Fan(EcFanMode::MaxQ), window, cx))));
+            .child(self.btn("ec-fan-auto", theme::label("shell.ec.fan.auto"), None, if snapshot.fan_mode == Some(EcFanMode::Auto) { Tone::Accent } else { Tone::Plain }).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Fan(EcFanMode::Auto), window, cx))))
+            .child(self.btn("ec-fan-max", theme::label("shell.ec.fan.max"), None, if snapshot.fan_mode == Some(EcFanMode::Max) { Tone::Accent } else { Tone::Plain }).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Fan(EcFanMode::Max), window, cx))))
+            .child(self.btn("ec-fan-silent", theme::label("shell.ec.fan.silent"), None, if snapshot.fan_mode == Some(EcFanMode::Silent) { Tone::Accent } else { Tone::Plain }).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Fan(EcFanMode::Silent), window, cx))))
+            .child(self.btn("ec-fan-maxq", theme::label("shell.ec.fan.maxq"), None, if snapshot.fan_mode == Some(EcFanMode::MaxQ) { Tone::Accent } else { Tone::Plain }).on_click(cx.listener(|this, _, window, cx| this.ec_action(EcAction::Fan(EcFanMode::MaxQ), window, cx))));
         let fan = card(theme::label("shell.ec.fans"), cx).child(fan_buttons);
+
+        let offset_buttons = div()
+            .flex()
+            .flex_wrap()
+            .gap(px(8.))
+            .children([0u8, 20, 50, 100].into_iter().map(|pct| {
+                self.btn(
+                    format!("ec-fan-offset-{pct}"),
+                    format!("{pct}%"),
+                    None,
+                    if snapshot.fan_offset_percent == Some(pct) { Tone::Accent } else { Tone::Plain },
+                )
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.ec_action(EcAction::FanOffset(pct), window, cx)
+                }))
+            }));
+        let offset = card(theme::label("shell.ec.fanOffset"), cx).child(offset_buttons);
 
         let kb_buttons = div()
             .flex()
@@ -243,6 +294,7 @@ impl Desktop {
             .child(status)
             .child(power)
             .child(fan)
+            .child(offset)
             .child(kb);
         if pending {
             column = column.child(
