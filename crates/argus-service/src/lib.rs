@@ -6,7 +6,7 @@ mod background;
 mod cleanup;
 mod diagnostics;
 mod disk;
-mod ec;
+pub mod ec;
 pub mod driver;
 pub mod folder;
 mod handles;
@@ -311,6 +311,50 @@ pub fn smu_table_sample() -> argus_core::hardware::SmuTableSample {
         state,
         ..Default::default()
     }
+}
+
+/// Clevo Embedded Controller snapshot from the privileged service, or an
+/// unavailable snapshot when no compatible service is running.
+pub fn ec_snapshot() -> argus_core::hardware::EcSnapshot {
+    match route(Operation::EcSnapshot {}) {
+        Ok(Routed::Replied(reply)) => match *reply {
+            Reply::Ec(snapshot) => *snapshot,
+            _ => argus_core::hardware::EcSnapshot::default(),
+        },
+        _ => argus_core::hardware::EcSnapshot::default(),
+    }
+}
+
+fn ec_control(operation: Operation) -> Result<(), argus_core::actions::ActionError> {
+    use argus_core::actions::ActionError;
+    match route(operation) {
+        Ok(Routed::Replied(reply)) => match *reply {
+            Reply::Done => Ok(()),
+            Reply::Error(error) => Err(error),
+            _ => Err(ActionError::Refused),
+        },
+        _ => Err(ActionError::Refused),
+    }
+}
+
+pub fn ec_set_power_mode(
+    mode: argus_core::hardware::EcPowerMode,
+) -> Result<(), argus_core::actions::ActionError> {
+    ec_control(Operation::EcSetPowerMode { mode })
+}
+
+pub fn ec_set_fan_mode(
+    mode: argus_core::hardware::EcFanMode,
+) -> Result<(), argus_core::actions::ActionError> {
+    ec_control(Operation::EcSetFanMode { mode })
+}
+
+pub fn ec_set_fan_offset(percent: u8) -> Result<(), argus_core::actions::ActionError> {
+    ec_control(Operation::EcSetFanOffset { percent })
+}
+
+pub fn ec_set_kb_brightness(level: u8) -> Result<(), argus_core::actions::ActionError> {
+    ec_control(Operation::EcSetKbBrightness { level })
 }
 
 /// None means no service is installed. Once connected, never retry a mutation

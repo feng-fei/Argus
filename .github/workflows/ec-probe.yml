@@ -1,0 +1,31 @@
+name: Build EC probe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "crates/argus-service/examples/ec_probe.rs"
+      - "crates/argus-service/src/ec.rs"
+      - ".github/workflows/ec-probe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install Rust
+        shell: bash
+        run: |
+          toolchain="$(cat .rust-version)-x86_64-pc-windows-msvc"
+          rustup toolchain install "$toolchain" --profile minimal --no-self-update
+          rustup default "$toolchain"
+      - name: Build ec_probe example
+        run: cargo build -p argus-service --example ec_probe --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ec-probe-windows-x64
+          path: target/release/examples/ec_probe.exe
