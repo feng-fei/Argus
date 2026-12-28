@@ -288,7 +288,13 @@ impl Wmi {
             out_params
                 .Get(&BSTR::from(out_prop), 0, &mut value, None, None)
                 .map_err(|e| format!("WMI {method} read {out_prop}: {e}"))?;
-            Ok(i32::try_from(&value).map(|v| v as u32).ok().or_else(|| u32::try_from(&value).ok()))
+            if let Ok(v) = i32::try_from(&value) { return Ok(Some(v as u32)); }
+            if let Ok(v) = u32::try_from(&value) { return Ok(Some(v)); }
+            if let Ok(v) = i16::try_from(&value) { return Ok(Some(v as u32)); }
+            if let Ok(v) = u16::try_from(&value) { return Ok(Some(v as u32)); }
+            if let Ok(v) = i64::try_from(&value) { return Ok(Some(v as u32)); }
+            if let Ok(v) = u64::try_from(&value) { return Ok(Some(v as u32)); }
+            Err(format!("WMI {method} {out_prop}: unsupported variant vt={:?}", value.vt()))
         }
     }
 
