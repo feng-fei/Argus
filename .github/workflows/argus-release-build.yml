@@ -1,0 +1,33 @@
+name: Build Argus release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+      - name: Install Rust
+        shell: bash
+        run: |
+          toolchain="$(cat .rust-version)-x86_64-pc-windows-msvc"
+          rustup toolchain install "$toolchain" --profile minimal --no-self-update
+          rustup default "$toolchain"
+          cargo --version
+      - name: Build argus.exe (quick profile)
+        run: node scripts/build.mjs --quick --skip-helpers
+      - name: Show output
+        run: Get-ChildItem target -Recurse -Filter argus.exe | Select-Object FullName,Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: argus-quick-windows-x64
+          path: target/quick/argus.exe
+          if-no-files-found: error
