@@ -201,19 +201,27 @@ impl Ec {
     }
 
     fn read_ascii(&self, start: u8, len: u8) -> Option<String> {
-        let mut out = String::new();
-        for addr in start..start.saturating_add(len) {
-            let b = self.read_byte(addr).ok()?;
-            if b == 0 {
-                break;
+        for _ in 0..4 {
+            let mut out = String::new();
+            let mut ok = true;
+            for addr in start..start.saturating_add(len) {
+                match self.read_byte(addr) {
+                    Ok(0) => break,
+                    Ok(b) if (0x20..=0x7E).contains(&b) => out.push(b as char),
+                    _ => {
+                        ok = false;
+                        break;
+                    }
+                }
             }
-            if !(0x20..=0x7E).contains(&b) {
-                return None;
+            if ok {
+                let trimmed = out.trim().to_string();
+                if !trimmed.is_empty() {
+                    return Some(trimmed);
+                }
             }
-            out.push(b as char);
         }
-        let trimmed = out.trim().to_string();
-        (!trimmed.is_empty()).then_some(trimmed)
+        None
     }
 }
 

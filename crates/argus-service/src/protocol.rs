@@ -522,6 +522,35 @@ mod tests {
     }
 
     #[test]
+    fn ec_requests_are_bounded_and_round_trip() {
+        for valid in [
+            r#"{"op":"ecSnapshot"}"#,
+            r#"{"op":"ecSetPowerMode","mode":"entertainment"}"#,
+            r#"{"op":"ecSetFanMode","mode":"maxq"}"#,
+            r#"{"op":"ecSetFanOffset","percent":100}"#,
+            r#"{"op":"ecSetKbBrightness","level":255}"#,
+        ] {
+            assert!(serde_json::from_str::<Operation>(valid).is_ok(), "{valid}");
+        }
+        for invalid in [
+            r#"{"op":"ecSnapshot","addr":1}"#,
+            r#"{"op":"ecSetPowerMode","mode":"turbo"}"#,
+            r#"{"op":"ecSetFanMode","mode":"custom"}"#,
+            r#"{"op":"ecSetFanOffset","percent":101}"#,
+            r#"{"op":"ecSetKbBrightness","level":256}"#,
+            r#"{"op":"ecSetFanMode","mode":"auto","force":true}"#,
+        ] {
+            assert!(serde_json::from_str::<Operation>(invalid).is_err(), "{invalid}");
+        }
+        assert!(Operation::EcSetFanOffset { percent: 101 }.validate().is_err());
+        assert!(Operation::EcSetFanOffset { percent: 100 }.validate().is_ok());
+        let reply = Reply::Ec(Box::new(EcSnapshot::default()));
+        let bytes = serde_json::to_vec(&reply).unwrap();
+        assert!(bytes.len() < MAX_REPLY);
+        assert!(serde_json::from_slice::<Reply>(&bytes).is_ok());
+    }
+
+    #[test]
     fn a_table_sample_takes_no_argument_and_its_reply_fits_the_frame() {
         use argus_core::hardware::{CpuCoreSensors, CpuSensors, SmuTableFrame, SmuTableSample};
         assert!(serde_json::from_str::<Operation>(r#"{"op":"smuTableSample"}"#).is_ok());
