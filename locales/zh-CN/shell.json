@@ -14,7 +14,8 @@
     "history": "历史",
     "components": "组件",
     "settings": "设置",
-    "about": "关于"
+    "about": "关于",
+    "ec": "EC / 风扇"
   },
   "pageTitle": "{page}（Ctrl+{key}）",
   "elevation": {
@@ -128,5 +129,39 @@
     "label": "拾取窗口定位进程",
     "hint": "按住并拖动到目标窗口，松开后定位所属进程",
     "dragNotice": "按住并拖动准星到目标窗口，松开后定位所属进程。"
+  },
+  "ec": {
+    "status": "EC 状态",
+    "unavailable": "特权服务不可用（需要更新后的 Argus 服务）。",
+    "cpuTemp": "CPU 温度",
+    "secondaryTemp": "第二温度",
+    "cpuFan": "CPU 风扇",
+    "gpuFan": "GPU 风扇",
+    "battery": "电池",
+    "kbBrightness": "键盘背光",
+    "power": "电源模式",
+    "fans": "风扇模式",
+    "keyboard": "键盘背光",
+    "working": "正在应用…",
+    "applied": "已应用",
+    "failed": "应用失败",
+    "mode": {
+      "quiet": "安静",
+      "powersaving": "省电",
+      "entertainment": "娱乐",
+      "performance": "性能"
+    },
+    "fan": {
+      "auto": "自动",
+      "max": "最大",
+      "silent": "静音",
+      "maxq": "MAX-Q"
+    },
+    "kb": {
+      "off": "关",
+      "low": "低",
+      "medium": "中",
+      "high": "高"
+    }
   }
 }

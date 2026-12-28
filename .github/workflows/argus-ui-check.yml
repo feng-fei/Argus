@@ -1,0 +1,40 @@
+name: Check Argus UI
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src-gpui/src/frontend/pages/ec.rs"
+      - "src-gpui/src/frontend/pages.rs"
+      - "src-gpui/src/frontend.rs"
+      - "src-gpui/src/frontend/backend.rs"
+      - "src-gpui/src/frontend/tables/sorting.rs"
+      - "src-gpui/src/frontend/test_control/input.rs"
+      - "crates/argus-view-logic/src/page.rs"
+      - "crates/argus-view-logic/src/search_filter.rs"
+      - "locales/**"
+      - ".github/workflows/argus-ui-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install Rust
+        shell: bash
+        run: |
+          toolchain="$(cat .rust-version)-x86_64-pc-windows-msvc"
+          rustup toolchain install "$toolchain" --profile minimal --no-self-update
+          rustup default "$toolchain"
+          cargo --version
+      - uses: actions/cache@v4
+        with:
+          path: target
+          key: cargo-ui-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('.rust-version') }}
+          restore-keys: cargo-ui-
+      - name: Check argus UI crate
+        run: cargo check -p argus

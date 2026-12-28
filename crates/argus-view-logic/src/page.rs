@@ -24,6 +24,7 @@ pub enum Page {
     Startup,
     Network,
     History,
+    Ec,
     Components,
     Settings,
     About,
@@ -31,13 +32,14 @@ pub enum Page {
 
 impl Page {
     /// Every page, in the navigation's order (Ctrl+1 and up).
-    pub const ALL: [Page; 9] = [
+    pub const ALL: [Page; 10] = [
         Page::Processes,
         Page::Performance,
         Page::Services,
         Page::Startup,
         Page::Network,
         Page::History,
+        Page::Ec,
         Page::Components,
         Page::Settings,
         Page::About,
@@ -53,6 +55,7 @@ impl Page {
             Page::Startup => "startup",
             Page::Network => "network",
             Page::History => "history",
+            Page::Ec => "ec",
             Page::Components => "components",
             Page::Settings => "settings",
             Page::About => "about",
@@ -102,14 +105,14 @@ impl Page {
                     SearchTarget::Processes
                 }
             }
-            Page::Performance | Page::About => SearchTarget::Processes,
+            Page::Performance | Page::About | Page::Ec => SearchTarget::Processes,
         }
     }
 
     /// Whether a start can open on the page (the `startPage` preference):
     /// all but Components, Settings and About.
     pub const fn opens_at_start(self) -> bool {
-        !matches!(self, Page::Components | Page::Settings | Page::About)
+        !matches!(self, Page::Components | Page::Settings | Page::About | Page::Ec)
     }
 
     /// The page a start opens on: the saved `startPage` when it names a page

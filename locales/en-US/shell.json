@@ -14,7 +14,8 @@
     "history": "History",
     "components": "Components",
     "settings": "Settings",
-    "about": "About"
+    "about": "About",
+    "ec": "EC / Fans"
   },
   "pageTitle": "{page} (Ctrl+{key})",
   "elevation": {
@@ -131,5 +132,39 @@
     "label": "Find window’s process",
     "hint": "Press and drag onto a window, then release to locate its process",
     "dragNotice": "Press and drag the crosshair onto a target window, then release to locate its process."
+  },
+  "ec": {
+    "status": "EC status",
+    "unavailable": "Privileged service is not available (requires the updated Argus service).",
+    "cpuTemp": "CPU temperature",
+    "secondaryTemp": "Secondary temperature",
+    "cpuFan": "CPU fan",
+    "gpuFan": "GPU fan",
+    "battery": "Battery",
+    "kbBrightness": "Keyboard backlight",
+    "power": "Power mode",
+    "fans": "Fan mode",
+    "keyboard": "Keyboard backlight",
+    "working": "Applying…",
+    "applied": "Applied",
+    "failed": "Failed to apply",
+    "mode": {
+      "quiet": "Quiet",
+      "powersaving": "Power saving",
+      "entertainment": "Entertainment",
+      "performance": "Performance"
+    },
+    "fan": {
+      "auto": "Auto",
+      "max": "Max",
+      "silent": "Silent",
+      "maxq": "MAX-Q"
+    },
+    "kb": {
+      "off": "Off",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    }
   }
 }

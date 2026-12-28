@@ -2,6 +2,7 @@
 mod about;
 pub(in crate::frontend) mod components;
 mod details;
+mod ec;
 pub(in crate::frontend) mod history;
 pub(in crate::frontend) mod performance;
 pub(in crate::frontend) mod section_rail;
@@ -205,6 +206,7 @@ impl Desktop {
             Page::History => self.history_view(window, cx),
             Page::Components => self.components_view(window, cx),
             Page::Settings => self.settings_view(window, cx),
+            Page::Ec => self.ec_view(window, cx),
             Page::About => self.about_view(window, cx),
             Page::Services | Page::Startup | Page::Network => {
                 let table = self.table_view(window, cx);

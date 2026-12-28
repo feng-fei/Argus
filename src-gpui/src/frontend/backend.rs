@@ -757,6 +757,7 @@ impl Desktop {
                 | Page::Network
                 | Page::Components
                 | Page::About
+                | Page::Ec
                 | Page::History
                 | Page::Settings
         );
@@ -1061,6 +1062,7 @@ impl Desktop {
             ),
             Page::Settings => self.poll_settings(window, cx),
             Page::About => self.poll_about(window, cx),
+            Page::Ec => self.poll_ec(window, cx),
             Page::History => self.load_history(window, cx),
             _ => {}
         }
