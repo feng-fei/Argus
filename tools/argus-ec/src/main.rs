@@ -26,7 +26,7 @@ use windows::Win32::System::Wmi::{
 
 const LOAD: u32 = (41394 << 16) | (0x821 << 2);
 const EXECUTE: u32 = (41394 << 16) | (0x841 << 2);
-const MODULE: &[u8] = include_bytes!("../modules/LpcACPIEC.bin");
+const MODULE: &[u8] = include_bytes!("../../../crates/argus-service/vendor/pawnio/LpcACPIEC.bin");
 
 const EC_DATA: u64 = 0x62;
 const EC_SC: u64 = 0x66;

@@ -62,4 +62,4 @@ Requires administrator privileges, the PawnIO driver/service, and Clevo `CLEVO_G
 
 `LpcACPIEC.bin` from PawnIO.Modules 0.2.12 release zip (signed, unmodified).
 SHA-256: `c38fd116e7aff4d1fdb0a494e296be0a6708e5a22fc72f14587442fb7f8f7906`.
-Source: PawnIO.Modules 0.2.12 `LpcACPIEC.p` (LGPL-2.1-or-later, see `modules/COPYING`).
+Source: PawnIO.Modules 0.2.12 `LpcACPIEC.p` (LGPL-2.1-or-later, see `crates/argus-service/vendor/pawnio/COPYING`).
