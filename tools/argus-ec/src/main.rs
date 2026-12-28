@@ -39,7 +39,7 @@ impl Ec {
     fn open() -> Result<Self, String> {
         let device = unsafe {
             CreateFileW(
-                w!(r"\?GLOBALROOTDevicePawnIO"),
+                w!(r"\\?\GLOBALROOT\Device\PawnIO"),
                 GENERIC_READ.0 | GENERIC_WRITE.0,
                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                 None,
