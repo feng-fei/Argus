@@ -23,7 +23,7 @@ jobs:
           rustup default "$toolchain"
           cargo --version
       - name: Build argus.exe (quick profile)
-        run: node scripts/build.mjs --quick --skip-helpers
+        run: node scripts/build.mjs --quick
       - name: Show output
         run: Get-ChildItem target -Recurse -Filter argus.exe | Select-Object FullName,Length
       - uses: actions/upload-artifact@v4
