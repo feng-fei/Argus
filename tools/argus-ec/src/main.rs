@@ -260,7 +260,7 @@ impl Wmi {
                         .map_err(|e| format!("WMI {method} params: {e}"))?;
                     if let Some(value) = data {
                         params
-                            .Put(&BSTR::from("Data"), 0, &VARIANT::from(value), 0)
+                            .Put(&BSTR::from("Data"), 0, &VARIANT::from(value as i32), 0)
                             .map_err(|e| format!("WMI {method} set Data: {e}"))?;
                     }
                     Some(params)
@@ -288,7 +288,7 @@ impl Wmi {
             out_params
                 .Get(&BSTR::from(out_prop), 0, &mut value, None, None)
                 .map_err(|e| format!("WMI {method} read {out_prop}: {e}"))?;
-            Ok(u32::try_from(&value).ok())
+            Ok(i32::try_from(&value).map(|v| v as u32).ok().or_else(|| u32::try_from(&value).ok()))
         }
     }
 
