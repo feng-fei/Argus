@@ -28,4 +28,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: argus-ec-windows-x64
-          path: target/release/argus-ec.exe
+          path: tools/argus-ec/target/release/argus-ec.exe
