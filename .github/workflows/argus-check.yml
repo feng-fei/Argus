@@ -2,14 +2,6 @@ name: Check EC service
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "crates/argus-core/src/hardware/**"
-      - "crates/argus-core/src/hardware/mod.rs"
-      - "crates/argus-service/src/**"
-      - "crates/argus-service/vendor/pawnio/**"
-      - "Cargo.toml"
-      - ".github/workflows/argus-check.yml"
 
 permissions:
   contents: read

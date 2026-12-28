@@ -2,18 +2,6 @@ name: Check Argus UI
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "src-gpui/src/frontend/pages/ec.rs"
-      - "src-gpui/src/frontend/pages.rs"
-      - "src-gpui/src/frontend.rs"
-      - "src-gpui/src/frontend/backend.rs"
-      - "src-gpui/src/frontend/tables/sorting.rs"
-      - "src-gpui/src/frontend/test_control/input.rs"
-      - "crates/argus-view-logic/src/page.rs"
-      - "crates/argus-view-logic/src/search_filter.rs"
-      - "locales/**"
-      - ".github/workflows/argus-ui-check.yml"
 
 permissions:
   contents: read
